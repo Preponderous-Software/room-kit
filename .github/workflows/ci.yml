@@ -1,0 +1,41 @@
+# The kit's tests, and the engine's reproducibility: engine/build.sh rebuilds the engine from
+# engine/host.cpp at the pinned Strata release and emsdk (engine/STRATA), and the result must match
+# the committed engine byte for byte (games vendor those files, so they must be what host.cpp makes).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: for f in kit/*.js; do node --check "$f"; done; node --check vendor/smoke.cjs
+      - run: for f in vendor/*.sh engine/build.sh tools/*.sh; do bash -n "$f"; done
+
+  engine:
+    name: Engine rebuilds byte for byte
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: engine/.build/emsdk
+          key: emsdk-${{ hashFiles('engine/STRATA') }}
+      - run: engine/build.sh --install-emsdk
+      - name: The committed engine is what host.cpp builds
+        run: |
+          git status --short engine
+          git diff --exit-code --stat -- engine

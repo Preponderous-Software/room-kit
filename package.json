@@ -1,0 +1,11 @@
+{
+  "name": "room-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A shared first-person room kit for Tangle-style games: the Strata engine host, walking, sound and the game shell.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "license": "MIT"
+}

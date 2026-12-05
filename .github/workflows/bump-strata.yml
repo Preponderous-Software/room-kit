@@ -1,0 +1,42 @@
+# Moves the engine to another Strata release and opens a pull request (as github-actions) with
+# the rebuilt engine (tools/bump-strata.sh). ci.yml then checks it rebuilds byte for byte; try it
+# in the games before merging (README, "Updating a game").
+name: bump-strata
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Strata release, e.g. 0.12.1"
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: tools/bump-strata.sh "$VERSION" --install-emsdk
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: npm test
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          branch="bump/strata-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add engine/STRATA engine/tangle-engine.js engine/tangle-engine.wasm engine/strata-kit.js engine/strata-loader.js
+          git commit -m "Engine: build against Strata $VERSION"
+          git push -f origin "$branch"
+          printf '%s\n' "The engine, rebuilt against Strata $VERSION by tools/bump-strata.sh (the bump-strata workflow)." \
+            "Before merging, it should be tried in each game: tools/room-kit/update.sh $branch, then the tests and the smoke run." > "$RUNNER_TEMP/body.md"
+          gh pr create --title "Engine: build against Strata $VERSION" --body-file "$RUNNER_TEMP/body.md" \
+            || echo "a pull request for $branch is already open"

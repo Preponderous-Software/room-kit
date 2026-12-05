@@ -1,0 +1,6 @@
+# The Strata release the engine is built against (engine/build.sh reads this file).
+# STRATA_SHA256 is the SHA-256 of strata-<version>-wasm32-emscripten.tar.gz from the release.
+# EMSDK_VERSION must match the emsdk Strata's release was built with.
+STRATA_VERSION=0.7.0
+STRATA_SHA256=1aab559eb2477f42bfbeae1cd2e3cf70fcb8aa8b28fc8dce16ba1e0ba855049f
+EMSDK_VERSION=6.0.11
